@@ -182,12 +182,8 @@
 <distributionManagement>
     <repository>
         <id>nexus-releases</id>
-        <url>http://13.233.174.37:32768/repository/maven-releases/</url>
+        <url>http://13.127.12.1:32768/repository/maven-releases/</url>
     </repository>
-    <snapshotRepository>
-        <id>nexus-snapshots</id>
-        <url>http://13.233.174.37:32768/repository/maven-snapshots/</url>
-    </snapshotRepository>
 </distributionManagement>
   <build>
     <plugins>
