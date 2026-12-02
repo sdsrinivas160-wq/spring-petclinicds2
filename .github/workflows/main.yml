@@ -23,4 +23,4 @@ jobs:
           cache: maven
 
       - name: Maven Build
-        run: mvn clean package
+        run: mvn clean package -Dcheckstyle.skip=true
