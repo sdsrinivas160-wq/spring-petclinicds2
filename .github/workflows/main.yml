@@ -5,16 +5,24 @@ on:
     branches:
       - main
 
+  pull_request:
+    branches:
+      - main
+
   workflow_dispatch:
 
 jobs:
   build:
+    name: Spring Petclinic CI
     runs-on: ubuntu-latest
 
     steps:
+
+      # 1. Git Checkout
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
+      # 2. Java Setup
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -22,5 +30,61 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Maven Build
-        run: mvn clean package -Dcheckstyle.skip=true
+      # 3. Maven Build and JUnit Testing
+      - name: Maven Build and Test
+        run: mvn -B clean verify
+
+      # 4. Publish JUnit Test Reports
+      - name: Publish Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-test-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+      # 5. SonarCloud Code Analysis
+      - name: SonarCloud Analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+          -Dsonar.organization=$SONAR_ORGANIZATION \
+          -Dsonar.projectKey=$SONAR_PROJECT_KEY \
+          -Dsonar.host.url=https://sonarcloud.io \
+          -Dsonar.token=$SONAR_TOKEN
+
+      # 6. Nexus Maven Settings
+      - name: Configure Nexus Credentials
+        env:
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          mkdir -p ~/.m2
+
+          cat > ~/.m2/settings.xml <<EOF
+          <settings>
+            <servers>
+              <server>
+                <id>nexus-releases</id>
+                <username>${NEXUS_USERNAME}</username>
+                <password>${NEXUS_PASSWORD}</password>
+              </server>
+              <server>
+                <id>nexus-snapshots</id>
+                <username>${NEXUS_USERNAME}</username>
+                <password>${NEXUS_PASSWORD}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
+      # 7. Upload Artifact to Nexus
+      - name: Upload Artifact to Nexus
+        run: mvn -B deploy -DskipTests
+
+      # 8. CI Success
+      - name: CI Pipeline Completed
+        run: echo "Spring Petclinic CI Pipeline Completed Successfully"
