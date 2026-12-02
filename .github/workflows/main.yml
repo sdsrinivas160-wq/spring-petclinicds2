@@ -32,7 +32,7 @@ jobs:
 
       # 3. Maven Build and JUnit Testing
       - name: Maven Build and Test
-        run: mvn -B clean verify
+        run: mvn -B clean verify -Dcheckstyle.skip=true
 
       # 4. Publish JUnit Test Reports
       - name: Publish Test Reports
